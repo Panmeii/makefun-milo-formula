@@ -1,7 +1,7 @@
 // Scene-Locked: The Milo Animation Formula — make.fun entry.
 // A program that writes the Milo the Orange Cat and the Rain Lantern
 // animation formula to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt).
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const FORMULA =
@@ -47,5 +47,20 @@ if (problems.length > 0) {
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), FORMULA, "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, FORMULA, "utf8");
+
+// Read-back verification: the file on disk must be byte-identical to the
+// formula that passed the gate, and still pass the gate when re-read —
+// a truncated or re-encoded write must fail loudly instead of shipping.
+const onDisk = readFileSync(outPath, "utf8");
+if (onDisk !== FORMULA) {
+  console.error("read-back: entry.txt on disk differs from FORMULA");
+  process.exit(1);
+}
+const diskProblems = verifyGate(onDisk);
+if (diskProblems.length > 0) {
+  for (const p of diskProblems) console.error(`read-back verifyGate: ${p}`);
+  process.exit(1);
+}
 console.log(FORMULA);
